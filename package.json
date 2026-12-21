@@ -1,0 +1,1 @@
+{"name":"twiggy-genie","private":true,"type":"module","engines":{"node":">=22.6"},"scripts":{"test":"node --experimental-strip-types --test packages/domain/test/*.test.ts apps/server/test/*.test.ts","start":"node --experimental-strip-types apps/server/src/main.ts"},"dependencies":{"express":"5.1.0"}}
