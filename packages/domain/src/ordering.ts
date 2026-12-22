@@ -3,7 +3,7 @@ import { assertOpen, assertSafe, normalise, stricter } from './guardrails.ts';
 import { DomainError } from './types.ts';
 import type { Cart, Diet, Dish, Point, Profile, Restaurant, Status } from './types.ts';
 
-export type Order = { id: string; userId: string; total: number; status: Status; etaAt: Date;
+export type Order = { id: string; userId: string; total: number; status: Status; placedAt: Date; etaAt: Date;
   items: { dishId: string; name: string; unitPrice: number; qty: number }[] };
 type Confirmation = { userId: string; cartId: string; version: number; total: number; expires: number; used: boolean };
 export type Store = { restaurants: Map<string, Restaurant>; dishes: Map<string, Dish>; profiles: Map<string, Profile>;
@@ -88,7 +88,7 @@ export function placeOrder(s: Store, userId: string, confirmationId: string, now
   if (!c || c.id !== k.cartId || c.version !== k.version) return fail('CART_CHANGED', 'Cart changed', 'Preview again');
   const v = check(s, profile(s, userId), c, now);
   if (v.total !== k.total) fail('CART_CHANGED', 'Price changed', 'Preview again');
-  const order: Order = { id: randomUUID(), userId, total: v.total, status: 'PLACED', items: v.items,
+  const order: Order = { id: randomUUID(), userId, total: v.total, status: 'PLACED', items: v.items, placedAt: now,
     etaAt: new Date(now.getTime() + v.etaMin * 60_000) };
   s.orders.set(order.id, order);
   k.used = true;
