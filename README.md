@@ -13,3 +13,8 @@ Push to GitHub, then Render > New > Blueprint > pick this repo (it reads render.
 Live endpoints: `https://<your-service>.onrender.com/mcp` (Bearer token) and `/api/eval/token`.
 Get a token: `curl -X POST <url>/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":[],"city":"Pune"}'`
 Client setup: MCP Inspector or Cursor with Streamable HTTP, URL ending /mcp, header `Authorization: Bearer <token>`.
+
+## Genie chat (Groq)
+Open the server URL in a browser. Set `GROQ_API_KEY` (and optionally `GROQ_MODEL`) in `.env` locally, or in Render > Environment.
+Genie uses only the 8 MCP tools, in process. The harness locks `place_order` until the user approves the shown preview (Confirm button or a clear "yes"; "yes, but make it two" is an edit).
+Current limits: the page creates a profile through the eval-token endpoint (no password login yet), text arrives per model step (not token by token), order status is polled every 5 seconds (not SSE).

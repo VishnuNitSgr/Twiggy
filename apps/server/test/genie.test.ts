@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../src/app.ts';
+
+const call = (name: string, args: object) => ({ role: 'assistant', content: null,
+  tool_calls: [{ id: name, type: 'function', function: { name, arguments: JSON.stringify(args) } }] });
+const say = (content: string) => ({ role: 'assistant', content });
+
+test('place_order stays locked until the user approves the shown preview', async () => {
+  const script: ((m: any[]) => any)[] = [];
+  const llm = async (m: any[]) => ({ message: script.shift()!(m) });
+  const server = createApp(() => new Date('2026-12-21T13:00:00+05:30'), { llm }).listen(0);
+  const base = `http://localhost:${(server.address() as any).port}`;
+  const id = (m: any[]) => /Pending preview id: (\S+)/.exec(m[0].content)![1];
+  try {
+    const { token } = await (await fetch(`${base}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ diet: 'nonveg', allergens: [], city: 'Bengaluru' }) })).json() as any;
+    const chat = async (messages: object[]) => (await fetch(`${base}/api/chat`, { method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ messages }) })).text();
+
+    script.push(() => call('add_to_cart', { dish_id: 'D0001', qty: 1 }), () => call('place_order', { confirmation_id: 'guess' }),
+      () => call('preview_order', {}), () => say('Here is your preview.'));
+    const first = await chat([{ role: 'user', content: 'order a dosa' }]);
+    assert.match(first, /CONFIRMATION_NOT_APPROVED/);
+    assert.match(first, /event: preview/);
+    assert.doesNotMatch(first, /event: order/);
+
+    script.push(m => call('place_order', { confirmation_id: id(m) }), () => say('Edit needs a new preview.'));
+    const edit = await chat([{ role: 'user', content: 'yes, but make it two' }]);
+    assert.match(edit, /CONFIRMATION_NOT_APPROVED/);
+    assert.doesNotMatch(edit, /event: order/);
+
+    script.push(m => call('place_order', { confirmation_id: id(m) }), () => say('Placed!'));
+    const yes = await chat([{ role: 'user', content: 'yes' }]);
+    assert.match(yes, /event: order/);
+    assert.match(yes, /PLACED/);
+  } finally { server.close(); }
+});
