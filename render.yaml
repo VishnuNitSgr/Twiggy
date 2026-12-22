@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: twiggy-api
+    runtime: node
+    plan: free   # free instances sleep when idle; use a paid plan before the hidden tests
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
