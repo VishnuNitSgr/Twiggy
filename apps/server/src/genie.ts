@@ -8,7 +8,9 @@ export type LLM = (messages: Msg[], tools: any[]) => Promise<{ message: Msg; usa
 export type State = { previewId?: string; approved: boolean; askedHigh: boolean; ackHigh: boolean };
 export const newState = (): State => ({ approved: false, askedHigh: false, ackHigh: false });
 
-const YES = /^\s*(yes|y|yeah|yep|ok|okay|confirm|confirmed|place it|place the order|go ahead|do it)[\s.!]*$/i;
+const AGREE = /^\s*(yes|y|yeah|yep|ok|okay|sure|confirm|confirmed|place it|place the order|go ahead|do it|proceed)\b/i;
+const CHANGE = /\b(but|however|except|instead|change|make it|add|remove|swap|replace|no|not|don't)\b/i;
+const YES = { test: (t: string) => AGREE.test(t) && !CHANGE.test(t) };
 
 export const groq: LLM = async (messages, tools) => {
   for (let tries = 0; ; tries++) {
@@ -36,7 +38,7 @@ Reply in plain text only: no markdown, no tables. List options as short lines li
 
 const bad = (code: string, message: string, next_step: string) => JSON.stringify({ code, message, next_step });
 
-export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: State, history: Msg[], send: (e: string, d: any) => void) {
+export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: State, history: Msg[], send: (e: string, d: any) => void, approveId?: string) {
   const [ct, stp] = InMemoryTransport.createLinkedPair();
   const server = buildMcp(s, p, now);
   await server.connect(stp);
@@ -44,7 +46,7 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
   await client.connect(ct);
   try {
     const last = history.filter(m => m.role === 'user').at(-1)?.content ?? '';
-    st.approved = !!st.previewId && YES.test(last);
+    st.approved = !!st.previewId && (approveId === st.previewId || YES.test(last));
     st.ackHigh = st.askedHigh && YES.test(last);
     const said = new Set(history.filter(m => m.role === 'user').flatMap(m => (m.content ?? '').match(/\d+/g) ?? []).map(Number));
     const tools = (await client.listTools()).tools.map(t => { const { $schema, ...parameters } = t.inputSchema as any;
@@ -53,7 +55,7 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
       return { type: 'function', function: { name: t.name, description: t.description, parameters } }; });
     const cart = async () => ((await client.callTool({ name: 'view_cart', arguments: {} })) as any).structuredContent;
     const live = `\nUser profile: diet ${p.diet}, allergens ${p.allergens.join(',') || 'none'}, default budget ${p.budget ?? 'none'}.\nLive cart: ${JSON.stringify(await cart())}${st.previewId ? `\nPending preview id: ${st.previewId}` : ''}`;
-    const messages: Msg[] = [{ role: 'system', content: RULES + live }, ...history];
+    const messages: Msg[] = [{ role: 'system', content: RULES + live + (st.approved ? '\nThe user just approved the pending preview: call place_order now with that id. Do not preview again.' : '') }, ...history];
 
     for (let i = 0; i < 8; i++) {
       const { message, usage } = await llm(messages, tools);
@@ -69,6 +71,8 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
         if (!args || typeof args !== 'object') { text = bad('BAD_REQUEST', 'Invalid arguments', 'Retry'); isError = true; }
         else if (name === 'place_order' && !(st.approved && st.previewId && args.confirmation_id === st.previewId)) {
           text = bad('CONFIRMATION_NOT_APPROVED', 'The user has not approved this preview', 'Show the preview and wait for the user to approve'); isError = true;
+        } else if (name === 'preview_order' && st.approved && st.previewId) {
+          text = bad('ALREADY_PREVIEWED', 'The user already approved this preview', `Call place_order now with confirmation_id ${st.previewId}`); isError = true;
         } else if (name === 'add_to_cart' && args.budget !== undefined && !said.has(args.budget)) {
           text = bad('BUDGET_NOT_STATED', 'The user never stated this budget', 'Ask the user for a budget'); isError = true;
         } else {
@@ -80,6 +84,7 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
         if (!isError && name === 'add_to_cart') { st.previewId = undefined; st.approved = false; }
         if (!isError && name === 'preview_order') { st.previewId = out.confirmation_id; st.approved = false; st.askedHigh = false; send('preview', out); }
         if (isError && out.code === 'HIGH_VALUE_ACK_REQUIRED') st.askedHigh = true;
+        if (isError && ['CONFIRMATION_EXPIRED', 'CONFIRMATION_INVALID', 'CART_CHANGED'].includes(out.code)) { st.previewId = undefined; st.approved = false; }
         if (!isError && name === 'place_order') { st.previewId = undefined; st.approved = false; send('order', out); }
         send('trace', { tool: name, args, summary: text.slice(0, 200), ms: Date.now() - t0, error: isError });
         messages.push({ role: 'tool', tool_call_id: call.id, content: text.slice(0, 3000) });

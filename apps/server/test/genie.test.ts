@@ -36,3 +36,32 @@ test('place_order stays locked until the user approves the shown preview', async
     assert.match(yes, /PLACED/);
   } finally { server.close(); }
 });
+
+test('natural yes and the Confirm button approve; a repeated preview is redirected', async () => {
+  const script: ((m: any[]) => any)[] = [];
+  const llm = async (m: any[]) => ({ message: script.shift()!(m) });
+  const server = createApp(() => new Date('2026-12-21T13:00:00+05:30'), { llm }).listen(0);
+  const base = `http://localhost:${(server.address() as any).port}`;
+  const id = (m: any[]) => /Pending preview id: (\S+)/.exec(m[0].content)![1];
+  try {
+    const { token } = await (await fetch(`${base}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ diet: 'nonveg', allergens: [], city: 'Bengaluru' }) })).json() as any;
+    const chat = async (content: string, approve?: string) => (await fetch(`${base}/api/chat`, { method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ messages: [{ role: 'user', content }], approve }) })).text();
+    const prepare = () => script.push(() => call('add_to_cart', { dish_id: 'D0001', qty: 1 }), () => call('preview_order', {}), () => say('Preview.'));
+
+    prepare();
+    await chat('a dosa');
+    script.push(() => call('preview_order', {}), m => call('place_order', { confirmation_id: id(m) }), () => say('Placed.'));
+    const natural = await chat('yes please proceed');
+    assert.match(natural, /ALREADY_PREVIEWED/);
+    assert.match(natural, /event: order/);
+
+    prepare();
+    const first = await chat('another dosa');
+    const cid = /"confirmation_id":"([^"]+)"/.exec(first)![1];
+    script.push(m => call('place_order', { confirmation_id: id(m) }), () => say('Placed.'));
+    assert.match(await chat('hmm', cid), /event: order/);
+  } finally { server.close(); }
+});

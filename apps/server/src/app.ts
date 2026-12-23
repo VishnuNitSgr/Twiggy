@@ -93,7 +93,7 @@ export function createApp(now: () => Date = () => new Date(), opts: { llm?: LLM 
     states.set(p.userId, st);
     res.set({ 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
     const send = (e: string, d: unknown) => void res.write(`event: ${e}\ndata: ${JSON.stringify(d)}\n\n`);
-    try { await runTurn(store, p, now, llm, st, history, send); }
+    try { await runTurn(store, p, now, llm, st, history, send, typeof req.body?.approve === 'string' ? req.body.approve : undefined); }
     catch (e: any) { console.error('chat error:', e?.message); send('error', { message: 'Genie could not respond. Try again.' }); }
     res.end();
   });
