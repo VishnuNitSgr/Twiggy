@@ -5,7 +5,7 @@ import type { Store } from '../../../packages/domain/src/ordering.ts';
 
 export type Msg = { role: string; content?: string | null; tool_calls?: any[]; tool_call_id?: string };
 export type LLM = (messages: Msg[], tools: any[]) => Promise<{ message: Msg; usage?: any }>;
-export type State = { previewId?: string; approved: boolean; askedHigh: boolean; ackHigh: boolean };
+export type State = { options?: string; previewId?: string; approved: boolean; askedHigh: boolean; ackHigh: boolean };
 export const newState = (): State => ({ approved: false, askedHigh: false, ackHigh: false });
 
 const AGREE = /^\s*(yes|y|yeah|yep|ok|okay|sure|confirm|confirmed|place it|place the order|go ahead|do it|proceed)\b/i;
@@ -17,9 +17,11 @@ export const groq: LLM = async (messages, tools) => {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.GROQ_API_KEY}` },
       body: JSON.stringify({ model: process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b', messages, tools, temperature: 0.2 }) });
-    if (r.status === 429 && tries < 3) { await new Promise(s => setTimeout(s, (Number(r.headers.get('retry-after')) || 5) * 1000)); continue; }
-    if (!r.ok) throw new Error(`Groq ${r.status}: ${(await r.text()).slice(0, 300)}`);
-    const j: any = await r.json();
+    if (r.status === 429 && tries < 3) { await new Promise(s => setTimeout(s, Math.min(Number(r.headers.get('retry-after')) || 5, 20) * 1000)); continue; }
+    const raw = await r.text();
+    if (r.status === 400 && /tool_use_failed|validation failed/.test(raw) && tries < 2) continue;
+    if (!r.ok) throw new Error(`Groq ${r.status}: ${raw.slice(0, 300)}`);
+    const j: any = JSON.parse(raw);
     return { message: j.choices[0].message, usage: j.usage };
   }
 };
@@ -54,10 +56,10 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
       for (const [k, v] of Object.entries(parameters.properties ?? {})) if (!req.has(k)) parameters.properties[k] = { anyOf: [v, { type: 'null' }] };
       return { type: 'function', function: { name: t.name, description: t.description, parameters } }; });
     const cart = async () => ((await client.callTool({ name: 'view_cart', arguments: {} })) as any).structuredContent;
-    const live = `\nUser profile: diet ${p.diet}, allergens ${p.allergens.join(',') || 'none'}, default budget ${p.budget ?? 'none'}.\nLive cart: ${JSON.stringify(await cart())}${st.previewId ? `\nPending preview id: ${st.previewId}` : ''}`;
+    const live = `\nUser profile: diet ${p.diet}, allergens ${p.allergens.join(',') || 'none'}, default budget ${p.budget ?? 'none'}.\nLive cart: ${JSON.stringify(await cart())}${st.options ? `\nOptions you showed the user last (resolve 'the first one', names and numbers against these): ${st.options}` : ''}${st.previewId ? `\nPending preview id: ${st.previewId}` : ''}`;
     const messages: Msg[] = [{ role: 'system', content: RULES + live + (st.approved ? '\nThe user just approved the pending preview: call place_order now with that id. Do not preview again.' : '') }, ...history];
 
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 6; i++) {
       const { message, usage } = await llm(messages, tools);
       if (usage) send('usage', usage);
       messages.push({ role: 'assistant', content: message.content ?? null, ...(message.tool_calls?.length ? { tool_calls: message.tool_calls } : {}) });
@@ -81,13 +83,17 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
           text = r.content?.[0]?.text ?? '{}'; isError = !!r.isError;
         }
         const out = JSON.parse(text);
+        if (!isError && name === 'search_restaurants')
+          st.options = out.restaurants.flatMap((r: any) => r.dishes.map((d: any) => `${d.name} | ${r.name} | dish_id ${d.id} | ₹${d.price} | ${d.eta_min} min`)).slice(0, 10).map((x: string, i: number) => `${i + 1}. ${x}`).join('; ');
+        if (!isError && name === 'get_menu')
+          st.options = out.dishes.slice(0, 12).map((d: any, i: number) => `${i + 1}. ${d.name} | dish_id ${d.id} | ₹${d.price}`).join('; ');
         if (!isError && name === 'add_to_cart') { st.previewId = undefined; st.approved = false; }
         if (!isError && name === 'preview_order') { st.previewId = out.confirmation_id; st.approved = false; st.askedHigh = false; send('preview', out); }
         if (isError && out.code === 'HIGH_VALUE_ACK_REQUIRED') st.askedHigh = true;
         if (isError && ['CONFIRMATION_EXPIRED', 'CONFIRMATION_INVALID', 'CART_CHANGED'].includes(out.code)) { st.previewId = undefined; st.approved = false; }
         if (!isError && name === 'place_order') { st.previewId = undefined; st.approved = false; send('order', out); }
         send('trace', { tool: name, args, summary: text.slice(0, 200), ms: Date.now() - t0, error: isError });
-        messages.push({ role: 'tool', tool_call_id: call.id, content: text.slice(0, 3000) });
+        messages.push({ role: 'tool', tool_call_id: call.id, content: text.slice(0, 1800) });
       }
       send('cart', await cart());
     }

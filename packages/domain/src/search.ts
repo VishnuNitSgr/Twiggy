@@ -30,7 +30,7 @@ export function search(s: Store, p: Profile & { city: string }, f: Filters = {},
         .map(d => ({ id: d.id, name: d.name, price: d.price, spice_level: d.spiceLevel, eta_min: etaMinutes(r, p, d.prepMin) }))
         .filter(d => d.eta_min <= (f.maxEtaMin ?? Infinity));
       return { id: r.id, name: r.name, rating: r.rating, is_open: isOpen(r, now),
-        eta_min: Math.min(...matches.map(d => d.eta_min)), dishes: matches.slice(0, 5) };
+        eta_min: Math.min(...matches.map(d => d.eta_min)), dishes: matches.slice(0, 3) };
     })
     .filter(r => r.dishes.length)
     .sort((a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating)
