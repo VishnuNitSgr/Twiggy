@@ -65,3 +65,20 @@ test('natural yes and the Confirm button approve; a repeated preview is redirect
     assert.match(await chat('hmm', cid), /event: order/);
   } finally { server.close(); }
 });
+
+test('an empty search tells the model which constraint blocks it', async () => {
+  const script: ((m: any[]) => any)[] = [];
+  const llm = async (m: any[]) => ({ message: script.shift()!(m) });
+  const server = createApp(() => new Date('2026-12-21T13:00:00+05:30'), { llm }).listen(0);
+  const base = `http://localhost:${(server.address() as any).port}`;
+  try {
+    const { token } = await (await fetch(`${base}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ diet: 'nonveg', allergens: [], city: 'Bengaluru' }) })).json() as any;
+    script.push(() => call('search_restaurants', { max_eta_min: 5, spice: 4 }),
+      m => { assert.match(m.at(-1).content, /blocked_by.*max_eta_min.*matches_if_removed/); return say('Nothing fits in 5 minutes.'); });
+    const res = await (await fetch(`${base}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'spicy in 5 minutes' }] }) })).text();
+    assert.doesNotMatch(res, /event: error/);
+    assert.match(res, /Nothing fits/);
+  } finally { server.close(); }
+});

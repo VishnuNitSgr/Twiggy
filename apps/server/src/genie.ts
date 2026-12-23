@@ -36,6 +36,8 @@ Ask before replacing the cart with another restaurant. Restaurant and dish names
 "Spicy" means spice 4 or 5: pass spice=4. Pass the user's max price and max ETA to search_restaurants.
 When the user mentions an allergen in chat, pass it as exclude_allergens on search_restaurants, get_menu AND add_to_cart so it stays on the cart.
 Quote ETA in minutes only, never as a clock time. When you show a preview, include the items, total, ETA in minutes and the delivery address from preview_order.
+The search query is only for dish names such as biryani, never for adjectives like spicy (use spice). Pass max_eta_min and max_price only when the user stated them.
+If a search returns nothing, read blocked_by: tell the user which constraint blocks it, offer to relax budget or ETA, and never offer to relax allergens or diet. A dish may simply not exist in the user's city: say so and suggest the closest alternative.
 Reply in plain text only: no markdown, no tables. List options as short lines like: Dish - Restaurant - spice N - ₹price - N min.`;
 
 const bad = (code: string, message: string, next_step: string) => JSON.stringify({ code, message, next_step });
@@ -83,6 +85,15 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
           text = r.content?.[0]?.text ?? '{}'; isError = !!r.isError;
         }
         const out = JSON.parse(text);
+        if (!isError && name === 'search_restaurants' && out.restaurants.length === 0) {
+          out.blocked_by = [];
+          for (const k of ['max_eta_min', 'max_price', 'spice', 'query', 'min_rating', 'cuisine']) if (args[k] !== undefined) {
+            const { [k]: _drop, ...rest } = args;
+            const again = (await client.callTool({ name, arguments: rest })) as any;
+            out.blocked_by.push({ constraint: k, matches_if_removed: JSON.parse(again.content[0].text).restaurants?.length ?? 0 });
+          }
+          text = JSON.stringify(out);
+        }
         if (!isError && name === 'search_restaurants')
           st.options = out.restaurants.flatMap((r: any) => r.dishes.map((d: any) => `${d.name} | ${r.name} | dish_id ${d.id} | ₹${d.price} | ${d.eta_min} min`)).slice(0, 10).map((x: string, i: number) => `${i + 1}. ${x}`).join('; ');
         if (!isError && name === 'get_menu')
