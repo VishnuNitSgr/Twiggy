@@ -18,7 +18,7 @@ test('place_order stays locked until the user approves the shown preview', async
     const chat = async (messages: object[]) => (await fetch(`${base}/api/chat`, { method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ messages }) })).text();
 
-    script.push(() => call('add_to_cart', { dish_id: 'D0001', qty: 1 }), () => call('place_order', { confirmation_id: 'guess' }),
+    script.push(() => call('add_to_cart', { dish_id: 'D0001', qty: 1, exclude_allergens: null, budget: null }), () => call('place_order', { confirmation_id: 'guess' }),
       () => call('preview_order', {}), () => say('Here is your preview.'));
     const first = await chat([{ role: 'user', content: 'order a dosa' }]);
     assert.match(first, /CONFIRMATION_NOT_APPROVED/);

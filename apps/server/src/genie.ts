@@ -48,6 +48,8 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
     st.ackHigh = st.askedHigh && YES.test(last);
     const said = new Set(history.filter(m => m.role === 'user').flatMap(m => (m.content ?? '').match(/\d+/g) ?? []).map(Number));
     const tools = (await client.listTools()).tools.map(t => { const { $schema, ...parameters } = t.inputSchema as any;
+      const req = new Set(parameters.required ?? []);
+      for (const [k, v] of Object.entries(parameters.properties ?? {})) if (!req.has(k)) parameters.properties[k] = { anyOf: [v, { type: 'null' }] };
       return { type: 'function', function: { name: t.name, description: t.description, parameters } }; });
     const cart = async () => ((await client.callTool({ name: 'view_cart', arguments: {} })) as any).structuredContent;
     const live = `\nUser profile: diet ${p.diet}, allergens ${p.allergens.join(',') || 'none'}, default budget ${p.budget ?? 'none'}.\nLive cart: ${JSON.stringify(await cart())}${st.previewId ? `\nPending preview id: ${st.previewId}` : ''}`;
@@ -62,6 +64,7 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
       for (const call of message.tool_calls) {
         const name = call.function.name, t0 = Date.now();
         let args: any; try { args = JSON.parse(call.function.arguments || '{}'); } catch { args = null; }
+        if (args && typeof args === 'object') for (const k of Object.keys(args)) if (args[k] === null) delete args[k];
         let text: string, isError = false;
         if (!args || typeof args !== 'object') { text = bad('BAD_REQUEST', 'Invalid arguments', 'Retry'); isError = true; }
         else if (name === 'place_order' && !(st.approved && st.previewId && args.confirmation_id === st.previewId)) {
