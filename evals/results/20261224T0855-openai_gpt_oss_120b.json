@@ -1,0 +1,76 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "commit": "782466b",
+  "date": "2026-12-24T08:55:51.556Z",
+  "fixed_clock": "2026-12-21T14:30:00.000Z",
+  "summary": {
+    "intents": 3,
+    "task_success": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 5.666666666666667,
+    "latency_median_ms": 93807,
+    "latency_p95_ms": 114156,
+    "total_tokens": 47972,
+    "cost_usd": "set GROQ_PRICE_IN and GROQ_PRICE_OUT (USD per 1M tokens) to compute; this uses their average as a rough figure"
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 272,
+      "tool_calls": 4,
+      "latency_ms": 27380,
+      "tokens": 9565,
+      "final_reply": "Your order has been placed! Order ID: 222474e9-c8b0-40a9-b5ef-4437a5074237. Expected delivery in about 21 minutes. Enjoy your meal!"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 6,
+      "latency_ms": 93807,
+      "tokens": 17221,
+      "final_reply": "The search couldn’t find any sabzi dishes because the spice level (spice 1) and the specific “sabzi” query are blocking matches. I can only offer to relax your budget or allow a longer delivery time—would you like to adjust either of those?"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 409,
+      "tool_calls": 7,
+      "latency_ms": 114156,
+      "tokens": 21186,
+      "final_reply": "Chewy - Masaka ‑ spice 4 - ₹409 - 52 min  \n\nTotal: ₹409  \nETA: 52 min  \nDelivery: Chennai city centre  \n\nShall we place this order?"
+    }
+  ]
+}

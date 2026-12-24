@@ -30,6 +30,7 @@ export function createApp(now: () => Date = () => new Date(), opts: { llm?: LLM 
   const tokens = new Map<string, { userId: string; expires: number }>();
   const hits = new Map<string, number[]>();
   const app = express();
+  app.locals.store = store;
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '100kb' }));
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
