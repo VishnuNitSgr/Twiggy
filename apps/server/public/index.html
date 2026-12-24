@@ -5,7 +5,7 @@
 <form id="setup"><select id="diet"><option>veg</option><option>nonveg</option><option>eggetarian</option><option>jain</option></select>
 <select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
 <input id="alg" placeholder="Allergies (optional)"><input id="bud" type="number" placeholder="budget ₹" style="width:100px"><button>Start</button></form>
-<form id="send" hidden><input id="msg" placeholder="e.g. something spicy under 300, no peanuts" autocomplete="off"><button>Send</button></form></section>
+<form id="send" hidden><input id="msg" placeholder="e.g. something spicy under 300, no peanuts" autocomplete="off"><button type="button" id="mic" title="Speak your order" aria-label="Speak your order">🎤</button><button>Send</button></form></section>
 <section id="side"><h3>Cart</h3><div id="cart"><small>Empty</small></div><div id="prev"></div><h3>Order</h3><div id="ord"><small>No order yet</small></div>
 <h3>Trace</h3><div id="trace"></div></section></main>
 <script>
@@ -21,8 +21,20 @@ $('setup').onsubmit=async e=>{e.preventDefault();
 const saved=sessionStorage.getItem('twiggy_token');
 if(saved){token=saved;$('setup').hidden=true;$('send').hidden=false;say('Hi! Using your saved profile.','bot')}
 $('send').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();if(t){$('msg').value='';turn(t)}};
+const typing=on=>{$('typing')?.remove();if(on){add($('log'),'div','Genie is typing…','m bot').id='typing';$('log').scrollTop=1e9}};
+// Voice only fills the box. The user still presses Send, so a misheard word cannot order anything.
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('mic').hidden=true;
+else{const rec=new SR();rec.lang='en-IN';let on=false;
+ rec.onstart=()=>{on=true;$('mic').textContent='⏹'};
+ rec.onend=()=>{on=false;$('mic').textContent='🎤';$('msg').focus()};
+ rec.onresult=e=>{$('msg').value=e.results[0][0].transcript};
+ rec.onerror=e=>say('Mic did not work ('+e.error+'). You can type instead.','bot err');
+ $('mic').onclick=()=>on?rec.stop():rec.start()}
 async function turn(text,approve){
- if(text){hist.push({role:'user',content:text});say(text,'user')}
+ typing(true);try{await run(text,approve)}finally{typing(false)}}
+async function run(text,approve){
+ if(text){hist.push({role:'user',content:text});say(text,'user');typing(true)}
  const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({messages:hist,approve})});
  if(!r.ok){say('Something went wrong ('+r.status+').','bot');return}
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
@@ -30,6 +42,7 @@ async function turn(text,approve){
   let i;while((i=buf.indexOf('\n\n'))>=0){const raw=buf.slice(0,i);buf=buf.slice(i+2);
    const ev=/event: (.+)/.exec(raw)?.[1],d=JSON.parse(/data: (.+)/.exec(raw)?.[1]||'null');handle(ev,d)}}}
 function handle(ev,d){
+ if(ev==='text'||ev==='error')typing(false);
  if(ev==='text'){hist.push({role:'assistant',content:d});say(d,'bot')}
  if(ev==='error')say(d.message,'bot err');
  if(ev==='cart'){const c=$('cart');c.replaceChildren();
