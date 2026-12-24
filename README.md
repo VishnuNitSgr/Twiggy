@@ -64,7 +64,7 @@ Still open: in eval intent 2 the check passed, but the reply blamed the spice 1 
 
 ## Limits
 - Data is in memory: profiles, tokens, carts and orders reset on restart.
-- No password login or profile page. The page creates a profile through the eval-token endpoint.
+- Login and profile pages exist, but accounts are in memory and reset on restart.
 - REST covers token, search, menu, order status and chat. Cart and ordering are through MCP.
 - Text arrives per model step; order status is polled every 5 seconds.
 - Hinglish support is prompt rules plus a strict Hinglish "yes" check. Quality with the real model is not measured in the results above.
