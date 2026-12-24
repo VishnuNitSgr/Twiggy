@@ -1,0 +1,27 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap');
+:root{color-scheme:light dark;--bg:#eef3ec;--card:#fff;--fg:#16261c;--soft:#5b6b60;--line:#d5ded3;--leaf:#1f6b45;--turmeric:#f2b01e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a14;--card:#18261d;--fg:#eaf2ea;--soft:#9cb0a2;--line:#2c3f33;--leaf:#2f8a5b}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.2}
+a{color:var(--leaf);font-weight:600}@media (prefers-color-scheme:dark){a{color:var(--turmeric)}}
+input,select,button{font:inherit;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-width:0}
+button{background:var(--leaf);border-color:var(--leaf);color:#fff;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--turmeric);outline-offset:1px}
+small{color:var(--soft)}.err{color:#d64545}
+main{display:grid;grid-template-columns:1fr 340px;gap:16px;max-width:1120px;height:100vh;margin:0 auto;padding:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+#chat{display:flex;flex-direction:column;gap:12px;min-height:0;border-top:5px solid var(--turmeric)}
+#chat::before{content:'Twiggy Genie';font:700 26px 'Bricolage Grotesque',system-ui,sans-serif}
+#log{flex:1;overflow:auto}
+.m{width:fit-content;max-width:85%;margin:8px 0;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:var(--bg);border-bottom-left-radius:4px}.user{background:var(--leaf);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+form{display:flex;flex-wrap:wrap;gap:8px}#setup>*{flex:1 1 130px}#msg{flex:1}
+#side{overflow:auto}#side h3{margin:18px 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}#side h3:first-child{margin-top:0}
+#side button{width:100%;margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+@media(max-width:800px){main{grid-template-columns:1fr;height:auto}#chat{height:85vh}}
+body.account{padding:32px 16px}
+.account .box{max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--turmeric);border-radius:14px;padding:24px}
+.account h2{margin:0;font-size:28px}.account input,.account select,.account button{width:100%;margin:5px 0}
+#note{overflow-wrap:anywhere}

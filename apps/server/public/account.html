@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy account</title>
+<link rel="stylesheet" href="/style.css"></head><body class="account"><div class="box">
+<h2>Twiggy account</h2><p><a href="/">Back to Genie</a></p>
+<div id="auth"><input id="email" type="email" placeholder="email"><input id="pw" type="password" placeholder="password (8+ characters)">
+<button id="login">Log in</button><p>New here? Fill in your profile below, then sign up.</p></div>
+<select id="diet"><option>veg</option><option>nonveg</option><option>eggetarian</option><option>jain</option></select>
+<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+<input id="alg" placeholder="Allergies (optional)"><input id="bud" type="number" placeholder="budget ₹ (optional)">
+<button id="signup">Sign up</button>
+<div id="mine" hidden><button id="save">Save profile</button><button id="chat">Chat with Genie</button>
+<button id="mcp">Create MCP token</button><button id="revoke">Revoke all tokens</button><button id="logout">Log out</button></div>
+<p id="note"></p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)});
+ const j=await r.json();if(!r.ok)throw new Error(j.message);return j};
+const profile=()=>({diet:$('diet').value,city:$('city').value,allergens:$('alg').value.split(',').map(s=>s.trim()).filter(Boolean),budget:$('bud').value?Number($('bud').value):null});
+const creds=()=>({email:$('email').value,password:$('pw').value});
+async function load(){const p=await api('GET','/api/profile');$('diet').value=p.diet;$('city').value=p.city;$('alg').value=p.allergens.join(',');$('bud').value=p.budget??'';
+ $('auth').hidden=$('signup').hidden=true;$('mine').hidden=false}
+const on=(id,fn)=>$(id).onclick=async()=>{$('note').textContent='';try{await fn()}catch(e){$('note').textContent=e.message}};
+on('signup',async()=>{await api('POST','/api/auth/signup',{...creds(),...profile()});await load()});
+on('login',async()=>{await api('POST','/api/auth/login',creds());await load()});
+on('save',async()=>{await api('PUT','/api/profile',profile());$('note').textContent='Saved. Your cart was cleared.'});
+on('mcp',async()=>{const {token}=await api('POST','/api/profile/token');$('note').textContent='Copy now, it is shown once: '+token});
+on('revoke',async()=>{await api('DELETE','/api/profile/token');sessionStorage.removeItem('twiggy_token');$('note').textContent='All tokens revoked.'});
+on('chat',async()=>{const {token}=await api('POST','/api/profile/token');sessionStorage.setItem('twiggy_token',token);location.href='/'});
+on('logout',async()=>{await api('POST','/api/auth/logout');sessionStorage.removeItem('twiggy_token');location.reload()});
+load().catch(()=>{});
+</script></body></html>

@@ -1,22 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Twiggy Genie</title>
-<style>
-:root{--bg:#fff;--fg:#1a1a1a;--card:#f4f4f2;--line:#d8d8d4;--acc:#e4572e}
-@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--card:#222;--line:#383838}}
-[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-main{display:grid;grid-template-columns:1fr 340px;gap:16px;max-width:1100px;margin:0 auto;padding:16px;height:100vh}
-@media(max-width:800px){main{grid-template-columns:1fr;height:auto}}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
-#chat{display:flex;flex-direction:column;height:calc(100vh - 32px)}#log{flex:1;overflow:auto}
-.m{margin:8px 0;padding:8px 10px;border-radius:8px;white-space:pre-wrap}.user{background:var(--acc);color:#fff;margin-left:20%}.bot{background:var(--bg);margin-right:10%}
-input,select,button{font:inherit;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
-button{background:var(--acc);color:#fff;border:0;cursor:pointer}form{display:flex;gap:8px}#msg{flex:1}
-#side{overflow:auto;height:calc(100vh - 32px)}h3{margin:12px 0 6px;font-size:14px}.err{color:#d33}small{opacity:.7}
-</style></head><body><main>
-<section id="chat"><div id="log"></div>
+<link rel="stylesheet" href="/style.css"></head><body><main>
+<section id="chat"><a href="/account.html">Log in / profile</a><div id="log"></div>
 <form id="setup"><select id="diet"><option>veg</option><option>nonveg</option><option>eggetarian</option><option>jain</option></select>
 <select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
-<input id="alg" placeholder="allergens, e.g. peanut,dairy"><input id="bud" type="number" placeholder="budget ₹" style="width:100px"><button>Start</button></form>
+<input id="alg" placeholder="Allergies (optional)"><input id="bud" type="number" placeholder="budget ₹" style="width:100px"><button>Start</button></form>
 <form id="send" hidden><input id="msg" placeholder="e.g. something spicy under 300, no peanuts" autocomplete="off"><button>Send</button></form></section>
 <section id="side"><h3>Cart</h3><div id="cart"><small>Empty</small></div><div id="prev"></div><h3>Order</h3><div id="ord"><small>No order yet</small></div>
 <h3>Trace</h3><div id="trace"></div></section></main>
@@ -30,6 +18,8 @@ $('setup').onsubmit=async e=>{e.preventDefault();
  const r=await fetch('/api/eval/token',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
  if(!r.ok){say('Check your allergens (known words only) and try again.','bot');return}
  token=(await r.json()).token;$('setup').hidden=true;$('send').hidden=false;say('Hi! Tell me what you feel like eating.','bot')};
+const saved=sessionStorage.getItem('twiggy_token');
+if(saved){token=saved;$('setup').hidden=true;$('send').hidden=false;say('Hi! Using your saved profile.','bot')}
 $('send').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();if(t){$('msg').value='';turn(t)}};
 async function turn(text,approve){
  if(text){hist.push({role:'user',content:text});say(text,'user')}

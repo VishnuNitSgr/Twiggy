@@ -2,6 +2,7 @@ import express from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { buildMcp } from './mcp.ts';
 import { fileURLToPath } from 'node:url';
+import { authRoutes } from './auth.ts';
 import { groq, newState, runTurn } from './genie.ts';
 import type { LLM, Msg, State } from './genie.ts';
 import { track } from '../../../packages/domain/src/lifecycle.ts';
@@ -54,6 +55,8 @@ export function createApp(now: () => Date = () => new Date(), opts: { llm?: LLM 
     tokens.set(hash(token), { userId, expires: Date.now() + 24 * 3600_000 });
     res.json({ token });
   });
+
+  app.use(authRoutes(store, tokens));
 
   app.use(['/api', '/mcp'], (req, res, next) => {
     const t = tokens.get(hash(req.headers.authorization?.replace(/^Bearer /, '') ?? ''));
