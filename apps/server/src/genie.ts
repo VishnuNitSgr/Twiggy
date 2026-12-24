@@ -10,7 +10,9 @@ export const newState = (): State => ({ approved: false, askedHigh: false, ackHi
 
 const AGREE = /^\s*(yes|y|yeah|yep|ok|okay|sure|confirm|confirmed|place it|place the order|go ahead|do it|proceed)\b/i;
 const CHANGE = /\b(but|however|except|instead|change|make it|add|remove|swap|replace|no|not|don't)\b/i;
-const YES = { test: (t: string) => AGREE.test(t) && !CHANGE.test(t) };
+// Hinglish approval must be the whole message, so 'haan lekin do kar do' stays an edit.
+const HAAN = /^\s*(?:ji\s+)?(?:(?:haan|haa|han|theek hai|thik hai)(?:\s+(?:ji|bhai))?(?:[\s,]+(?:order\s+)?(?:kar\s?do|kardo|kar\s?de|laga\s?do))?|order\s+(?:kar\s?do|kardo|laga\s?do))[\s.!]*$/i;
+const YES = { test: (t: string) => HAAN.test(t) || (AGREE.test(t) && !CHANGE.test(t) && !/\b(lekin|magar|nahi|nahin|mat|badal|hata)\b/i.test(t)) };
 
 export const groq: LLM = async (messages, tools) => {
   for (let tries = 0; ; tries++) {
@@ -38,6 +40,7 @@ When the user mentions an allergen in chat, pass it as exclude_allergens on sear
 Quote ETA in minutes only, never as a clock time. When you show a preview, include the items, total, ETA in minutes and the delivery address from preview_order.
 The search query is only for dish names such as biryani, never for adjectives like spicy (use spice). Pass max_eta_min and max_price only when the user stated them.
 If a search returns nothing, read blocked_by: tell the user which constraint blocks it, offer to relax budget or ETA, and never offer to relax allergens or diet. A dish may simply not exist in the user's city: say so and suggest the closest alternative.
+The user may write in Hinglish (Hindi in English letters). Reply in the same style. "teekha" or "spicy" means spice=4, "meetha" means sweet, "ke andar" or "tak" after an amount means max_price, "bina X" or "X nahi" for an allergen means exclude_allergens, "do kar do" means quantity 2. Keep dish names as they are in the data.
 Reply in plain text only: no markdown, no tables. List options as short lines like: Dish - Restaurant - spice N - ₹price - N min.`;
 
 const bad = (code: string, message: string, next_step: string) => JSON.stringify({ code, message, next_step });
