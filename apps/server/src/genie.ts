@@ -43,6 +43,9 @@ If a search returns nothing, read blocked_by: tell the user which constraint blo
 The user may write in Hinglish (Hindi in English letters). Reply in the same style. "teekha" or "spicy" means spice=4, "meetha" means sweet, "ke andar" or "tak" after an amount means max_price, "bina X" or "X nahi" for an allergen means exclude_allergens, "do kar do" means quantity 2. Keep dish names as they are in the data.
 Reply in plain text only: no markdown, no tables. List options as short lines like: Dish - Restaurant - spice N - ₹price - N min.`;
 
+// Small models drop the language rule, so detect Hinglish and repeat it at the end of the prompt.
+const HINGLISH = /\b(hai|hain|kya|mujhe|mujhko|chahiye|chaiye|kuch|khana|khane|karo|kardo|kar do|mangwa|dikhao|batao|andar|nahi|nahin|haan|bhai|aur|wala|teekha|meetha|bhook)\b/i;
+const SPEAK = '\nIMPORTANT: the user writes Hinglish. Reply ONLY in Hinglish (Hindi in English letters, never Devanagari), e.g. "Yeh options mile hain. Kaunsa add karun?" Keep dish names, restaurant names and prices unchanged.';
 const bad = (code: string, message: string, next_step: string) => JSON.stringify({ code, message, next_step });
 
 export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: State, history: Msg[], send: (e: string, d: any) => void, approveId?: string) {
@@ -62,7 +65,7 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
       return { type: 'function', function: { name: t.name, description: t.description, parameters } }; });
     const cart = async () => ((await client.callTool({ name: 'view_cart', arguments: {} })) as any).structuredContent;
     const live = `\nUser profile: diet ${p.diet}, allergens ${p.allergens.join(',') || 'none'}, default budget ${p.budget ?? 'none'}.\nLive cart: ${JSON.stringify(await cart())}${st.options ? `\nOptions you showed the user last (resolve 'the first one', names and numbers against these): ${st.options}` : ''}${st.previewId ? `\nPending preview id: ${st.previewId}` : ''}`;
-    const messages: Msg[] = [{ role: 'system', content: RULES + live + (st.approved ? '\nThe user just approved the pending preview: call place_order now with that id. Do not preview again.' : '') }, ...history];
+    const messages: Msg[] = [{ role: 'system', content: RULES + live + (history.some(m => m.role === 'user' && HINGLISH.test(m.content ?? '')) ? SPEAK : '') + (st.approved ? '\nThe user just approved the pending preview: call place_order now with that id. Do not preview again.' : '') }, ...history];
 
     for (let i = 0; i < 6; i++) {
       const { message, usage } = await llm(messages, tools);
