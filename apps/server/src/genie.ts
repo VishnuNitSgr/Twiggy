@@ -14,6 +14,19 @@ const CHANGE = /\b(but|however|except|instead|change|make it|add|remove|swap|rep
 const HAAN = /^\s*(?:ji\s+)?(?:(?:haan|haa|han|theek hai|thik hai)(?:\s+(?:ji|bhai))?(?:[\s,]+(?:order\s+)?(?:kar\s?do|kardo|kar\s?de|laga\s?do))?|order\s+(?:kar\s?do|kardo|laga\s?do))[\s.!]*$/i;
 const YES = { test: (t: string) => HAAN.test(t) || (AGREE.test(t) && !CHANGE.test(t) && !/\b(lekin|magar|nahi|nahin|mat|badal|hata)\b/i.test(t)) };
 
+/** Latest amount the user typed as a limit, such as "under 300" or "300 ke andar". Times like "under 30 min" are skipped. */
+export function statedBudget(texts: string[]): number | undefined {
+  const before = /(?:under|below|within|less than|up ?to|max(?:imum)?|budget(?: for this order)?(?: is| of)?)\s*(?:₹|rs\.?|inr)?\s*(\d{2,6})(?!\d)(?![\s-]*(?:min|km))/g;
+  const after = /(\d{2,6})\s*(?:₹|rs\.?|rupees|rupaye)?\s*(?:ke andar|ke under|tak|se kam)\b/g;
+  let found: number | undefined;
+  for (const text of texts) {
+    const t = text.toLowerCase().replace(/(\d),(?=\d)/g, '$1');
+    const hits = [...t.matchAll(before), ...t.matchAll(after)].filter(m => Number(m[1]) >= 50).sort((a, b) => a.index - b.index);
+    if (hits.length) found = Number(hits.at(-1)![1]);
+  }
+  return found;
+}
+
 export const groq: LLM = async (messages, tools) => {
   for (let tries = 0; ; tries++) {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
@@ -59,6 +72,7 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
     st.approved = !!st.previewId && (approveId === st.previewId || YES.test(last));
     st.ackHigh = st.askedHigh && YES.test(last);
     const said = new Set(history.filter(m => m.role === 'user').flatMap(m => (m.content ?? '').match(/\d+/g) ?? []).map(Number));
+    const limit = statedBudget(history.filter(m => m.role === 'user').map(m => m.content ?? ''));
     const tools = (await client.listTools()).tools.map(t => { const { $schema, ...parameters } = t.inputSchema as any;
       const req = new Set(parameters.required ?? []);
       for (const [k, v] of Object.entries(parameters.properties ?? {})) if (!req.has(k)) parameters.properties[k] = { anyOf: [v, { type: 'null' }] };
@@ -77,13 +91,14 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
         const name = call.function.name, t0 = Date.now();
         let args: any; try { args = JSON.parse(call.function.arguments || '{}'); } catch { args = null; }
         if (args && typeof args === 'object') for (const k of Object.keys(args)) if (args[k] === null) delete args[k];
+        if (name === 'add_to_cart' && args && limit !== undefined) args.budget = limit;
         let text: string, isError = false;
         if (!args || typeof args !== 'object') { text = bad('BAD_REQUEST', 'Invalid arguments', 'Retry'); isError = true; }
         else if (name === 'place_order' && !(st.approved && st.previewId && args.confirmation_id === st.previewId)) {
           text = bad('CONFIRMATION_NOT_APPROVED', 'The user has not approved this preview', 'Show the preview and wait for the user to approve'); isError = true;
         } else if (name === 'preview_order' && st.approved && st.previewId) {
           text = bad('ALREADY_PREVIEWED', 'The user already approved this preview', `Call place_order now with confirmation_id ${st.previewId}`); isError = true;
-        } else if (name === 'add_to_cart' && args.budget !== undefined && !said.has(args.budget)) {
+        } else if (name === 'add_to_cart' && args.budget !== undefined && args.budget !== limit && !said.has(args.budget)) {
           text = bad('BUDGET_NOT_STATED', 'The user never stated this budget', 'Ask the user for a budget'); isError = true;
         } else {
           if (name === 'preview_order' && !st.ackHigh) delete args.acknowledge_high_value;

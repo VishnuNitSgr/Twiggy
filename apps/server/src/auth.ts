@@ -27,11 +27,12 @@ export function authRoutes(store: Store, tokens: Tokens) {
 
   function toProfile(userId: string, body: any) {
     const { diet, allergens, city, budget } = body ?? {};
+    const address = String(body?.address ?? '').trim().slice(0, 200) || undefined;
     const near = [...store.restaurants.values()].filter((r: any) => r.city === city);
     if (!DIETS.includes(diet) || !near.length || !Array.isArray(allergens) || !allergens.every(a => typeof a === 'string')
       || (budget != null && !(typeof budget === 'number' && budget > 0))) return null;
     const mean = (k: 'lat' | 'lng') => near.reduce((sum, r) => sum + r[k], 0) / near.length;
-    return { userId, diet, allergens: normalise(allergens), budget: budget ?? undefined, city, lat: mean('lat'), lng: mean('lng') } as any;
+    return { userId, diet, allergens: normalise(allergens), budget: budget ?? undefined, address, city, lat: mean('lat'), lng: mean('lng') } as any;
   }
 
   function start(req: express.Request, res: express.Response, userId: string) {
@@ -75,8 +76,8 @@ export function authRoutes(store: Store, tokens: Tokens) {
   });
 
   router.get('/api/profile', session, (_req, res) => {
-    const { diet, allergens, city, budget } = store.profiles.get(res.locals.userId) as any;
-    res.json({ diet, allergens, city, budget: budget ?? null });
+    const { diet, allergens, city, budget, address } = store.profiles.get(res.locals.userId) as any;
+    res.json({ diet, allergens, city, budget: budget ?? null, address: address ?? '' });
   });
 
   router.put('/api/profile', session, (req, res) => {

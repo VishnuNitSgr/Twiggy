@@ -29,6 +29,7 @@
 <div id="prof" class="stack" hidden>
 <div class="two"><label>Diet<select id="diet"><option>veg</option><option>nonveg</option><option>eggetarian</option><option>jain</option></select></label>
 <label>City<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label></div>
+<label>Delivery address<input id="addr" maxlength="200" autocomplete="street-address" placeholder="Flat, street, area"></label>
 <label>Allergies<input id="alg" placeholder="e.g. peanut, dairy (optional)"></label>
 <label>Budget in ₹<input id="bud" type="number" min="1" placeholder="Optional"></label></div>
 <button id="go">Sign in</button></form>
@@ -40,11 +41,11 @@
 const $=id=>document.getElementById(id);let mode='in';
 const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)});
  const j=await r.json();if(!r.ok)throw new Error(j.message);return j};
-const profile=()=>({diet:$('diet').value,city:$('city').value,allergens:$('alg').value.split(',').map(s=>s.trim()).filter(Boolean),budget:$('bud').value?Number($('bud').value):null});
+const profile=()=>({diet:$('diet').value,city:$('city').value,address:$('addr').value,allergens:$('alg').value.split(',').map(s=>s.trim()).filter(Boolean),budget:$('bud').value?Number($('bud').value):null});
 const run=async fn=>{$('note').textContent='';try{await fn()}catch(e){$('note').textContent=e.message}};
 function show(m){mode=m;const up=m==='up';$('prof').hidden=!up;$('tabIn').setAttribute('aria-pressed',!up);$('tabUp').setAttribute('aria-pressed',up);
  $('title').textContent=up?'Create your account':'Welcome back';$('go').textContent=up?'Sign up':'Sign in';$('pw').autocomplete=up?'new-password':'current-password';$('note').textContent=''}
-async function load(){const p=await api('GET','/api/profile');$('diet').value=p.diet;$('city').value=p.city;$('alg').value=p.allergens.join(',');$('bud').value=p.budget??'';
+async function load(){const p=await api('GET','/api/profile');$('diet').value=p.diet;$('city').value=p.city;$('addr').value=p.address;$('alg').value=p.allergens.join(',');$('bud').value=p.budget??'';
  $('tabs').hidden=$('creds').hidden=$('go').hidden=true;$('prof').hidden=$('mine').hidden=false;$('title').textContent='Your profile'}
 $('tabIn').onclick=()=>show('in');$('tabUp').onclick=()=>show('up');
 $('form').onsubmit=e=>{e.preventDefault();if($('go').hidden)return;run(async()=>{const c={email:$('email').value,password:$('pw').value};

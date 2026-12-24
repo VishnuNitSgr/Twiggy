@@ -5,7 +5,7 @@
 <form id="setup"><select id="diet"><option>veg</option><option>nonveg</option><option>eggetarian</option><option>jain</option></select>
 <select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
 <input id="alg" placeholder="Allergies (optional)"><input id="bud" type="number" placeholder="budget ₹" style="width:100px"><button>Start</button></form>
-<form id="send" hidden><input id="msg" placeholder="e.g. something spicy under 300, no peanuts" autocomplete="off"><button type="button" id="mic" title="Speak your order" aria-label="Speak your order">🎤</button><button>Send</button></form></section>
+<form id="send" hidden><input id="msg" placeholder="e.g. something spicy under 300, no peanuts" autocomplete="off"><button type="button" id="mic" title="Speak your order" aria-label="Speak your order">🎤</button><button type="button" id="spk" title="Read replies aloud" aria-label="Read replies aloud" aria-pressed="false">🔇</button><button>Send</button></form></section>
 <section id="side"><h3>Cart</h3><div id="cart"><small>Empty</small></div><div id="prev"></div><h3>Order</h3><div id="ord"><small>No order yet</small></div>
 <h3>Trace</h3><div id="trace"></div></section></main>
 <script>
@@ -26,12 +26,17 @@ const typing=on=>{$('typing')?.remove();if(on){add($('log'),'div','Genie is typi
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('mic').hidden=true;
 else{const rec=new SR();rec.lang='en-IN';rec.interimResults=true;let on=false;
- rec.onstart=()=>{on=true;$('mic').textContent='⏹'};
+ rec.onstart=()=>{window.speechSynthesis?.cancel();on=true;$('mic').textContent='⏹'};
  rec.onend=()=>{on=false;$('mic').textContent='🎤';$('msg').focus()};
  rec.onresult=e=>{$('msg').value=[...e.results].map(r=>r[0].transcript).join('')};
  rec.onerror=e=>say('Mic did not work ('+e.error+'). You can type instead.','bot err');
  $('mic').onclick=()=>on?rec.stop():rec.start()}
+let speak=false;const tts=window.speechSynthesis;
+if(!tts)$('spk').hidden=true;
+$('spk').onclick=()=>{speak=!speak;$('spk').textContent=speak?'🔊':'🔇';$('spk').setAttribute('aria-pressed',speak);if(!speak)tts.cancel()};
+const aloud=t=>{if(!speak||!tts)return;const u=new SpeechSynthesisUtterance(t.replace(/₹\s*(\d+)/g,'$1 rupees'));u.lang='en-IN';tts.speak(u)};
 async function turn(text,approve){
+ window.speechSynthesis?.cancel();
  typing(true);try{await run(text,approve)}finally{typing(false)}}
 async function run(text,approve){
  if(text){hist.push({role:'user',content:text});say(text,'user');typing(true)}
@@ -43,7 +48,7 @@ async function run(text,approve){
    const ev=/event: (.+)/.exec(raw)?.[1],d=JSON.parse(/data: (.+)/.exec(raw)?.[1]||'null');handle(ev,d)}}}
 function handle(ev,d){
  if(ev==='text'||ev==='error')typing(false);
- if(ev==='text'){hist.push({role:'assistant',content:d});say(d,'bot')}
+ if(ev==='text'){hist.push({role:'assistant',content:d});say(d,'bot');aloud(d)}
  if(ev==='error')say(d.message,'bot err');
  if(ev==='cart'){const c=$('cart');c.replaceChildren();
   d.items.forEach(i=>add(c,'div',i.qty+' x '+i.name+' - ₹'+i.price*i.qty));

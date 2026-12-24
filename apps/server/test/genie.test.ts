@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.ts';
+import { statedBudget } from '../src/genie.ts';
 
 const call = (name: string, args: object) => ({ role: 'assistant', content: null,
   tool_calls: [{ id: name, type: 'function', function: { name, arguments: JSON.stringify(args) } }] });
@@ -102,5 +103,23 @@ test('Hinglish yes approves, Hinglish edits do not', async () => {
     }
     script.push(m => call('place_order', { confirmation_id: id(m) }), () => say('Ho gaya.'));
     assert.match(await chat('haan order kar do'), /event: order/);
+  } finally { server.close(); }
+});
+
+test('a budget typed in chat is enforced even when the model omits it', async () => {
+  assert.equal(statedBudget(['something under 300 within 30 minutes']), 300);
+  assert.equal(statedBudget(['kuch teekha 250 ke andar']), 250);
+  assert.equal(statedBudget(['my budget is Rs 1,500', 'deliver in under 45 min']), 1500);
+  const script: ((m: any[]) => any)[] = [];
+  const llm = async (m: any[]) => ({ message: script.shift()!(m) });
+  const server = createApp(() => new Date('2026-12-21T13:00:00+05:30'), { llm }).listen(0);
+  const base = `http://localhost:${(server.address() as any).port}`;
+  try {
+    const { token } = await (await fetch(`${base}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ diet: 'nonveg', allergens: [], city: 'Bengaluru' }) })).json() as any;
+    script.push(() => call('add_to_cart', { dish_id: 'D0001', qty: 20 }), () => say('Too costly.'));
+    const out = await (await fetch(`${base}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'dosa under 100' }] }) })).text();
+    assert.match(out, /BUDGET_EXCEEDED/);
   } finally { server.close(); }
 });
