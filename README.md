@@ -1,20 +1,70 @@
-# Twiggy Genie: domain layer (spec phase 3, plus cart and lifecycle logic)
-Run: `npm test` (Node 22.6+) after `npm install`. Start the API with `npm start` (port 3001).
+# Twiggy Genie
 
-Done: G-ALG, G-SYN, G-DIET, G-EGG, G-BUD, G-HIGH, G-OPEN, confirmation flow, ETA (API-2), transitions (API-5, API-7).
-Also done: eval token, search and menu endpoints, MCP server at /mcp (8 tools), order status from timestamps.
-Not done: database, password login, the other REST endpoints, Genie web app, evals, deployment, G-INJ.
+A food-ordering agent with safety rules enforced in server code, exposed as an MCP server and a chat app.
 
-Data model matches dataset v1. No delivery fees or taxes are assumed.
-Storage is in memory. With Postgres, placeOrder must run in a transaction with a row lock (spec section 5).
+- Live app: https://twiggy-api-dta1.onrender.com
+- MCP endpoint: https://twiggy-api-dta1.onrender.com/mcp (Bearer token)
+- Free hosting sleeps when idle, so the first request can take about a minute.
 
-## Deploy (Render)
-Push to GitHub, then Render > New > Blueprint > pick this repo (it reads render.yaml).
-Live endpoints: `https://<your-service>.onrender.com/mcp` (Bearer token) and `/api/eval/token`.
-Get a token: `curl -X POST <url>/api/eval/token -H 'content-type: application/json' -d '{"diet":"veg","allergens":[],"city":"Pune"}'`
-Client setup: MCP Inspector or Cursor with Streamable HTTP, URL ending /mcp, header `Authorization: Bearer <token>`.
+## Run locally
+Needs Node 22.6+.
 
-## Genie chat (Groq)
-Open the server URL in a browser. Set `GROQ_API_KEY` (and optionally `GROQ_MODEL`) in `.env` locally, or in Render > Environment.
-Genie uses only the 8 MCP tools, in process. The harness locks `place_order` until the user approves the shown preview (Confirm button or a clear "yes"; "yes, but make it two" is an edit).
-Current limits: the page creates a profile through the eval-token endpoint (no password login yet), text arrives per model step (not token by token), order status is polled every 5 seconds (not SSE).
+    npm install
+    cp .env.example .env      # then add GROQ_API_KEY=... (never commit .env)
+    npm test
+    npm start                 # http://localhost:3001
+
+Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `PORT`, `SIM_SPEED` (order simulator speed).
+
+## Get a test token
+
+    curl -X POST https://twiggy-api-dta1.onrender.com/api/eval/token \
+      -H 'content-type: application/json' \
+      -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru"}'
+
+`diet` is nonveg, eggetarian, veg or jain. `budget` is optional. Tokens last 24 hours and are lost on restart.
+
+## Connect an MCP client
+Use Streamable HTTP, the `/mcp` URL and the header `Authorization: Bearer <token>`.
+
+Tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order.
+
+Client notes: an order was placed on the live URL with a script over plain HTTP. The newer MCP Inspector web UI had no header field we could find and tried OAuth, which this server does not support. Cursor and Claude Desktop have not been tested.
+
+## Evals
+
+    npm run eval -- --only=1,2,3 --delay=5000
+    npm run eval -- --extras --delay=15000
+
+Results are saved in `evals/results/`. Success is judged from cart and order state and the tool log, not from the model's claims.
+
+Results so far (openai/gpt-oss-120b, 24 Dec 2026, commit 782466b):
+
+| Intents run | Task success | Violations | Avg tool calls | Median latency | p95 latency | Tokens |
+|---|---|---|---|---|---|---|
+| 3 of 40 | 3/3 | 0 | 5.7 | 94 s | 114 s | 47,972 |
+
+This is a small sample, not the full score. Latency is high, probably from free-tier rate limits. The `refuse_or_alternative` check is lenient: it needs a reply and no unsafe item, and does not judge quality.
+
+## Failure log
+From live testing. Fixes have not yet been re-measured across all intents.
+
+| Problem | Cause | Fix |
+|---|---|---|
+| "Spicy" returned spice 2 dishes | Model did not set the spice filter | Prompt rule: pass spice=4 |
+| Arrival time shown in UTC as local time | Model misread the timestamp | Quote ETA in minutes only |
+| Preview omitted the address, printed raw markdown | Prompt gap | Prompt rule and markdown stripping |
+| Groq 400 on tool calls with null fields | Schema did not allow null | Allow null, strip before calling |
+| Confirm button did nothing; preview loop | Approval ID ignored, yes-check too strict | Approve by ID, redirect to place_order |
+| Forgot restaurants it had listed | Tool results not carried between turns | Server keeps the last options |
+| About 15 searches, then an error | Loop and result size too large | Lower loop cap, smaller results |
+| "No match" when 2 dishes matched | Model stacked filters | Server reports which filter blocks |
+
+Still open: in eval intent 2 the check passed, but the reply blamed the spice 1 filter and the word "sabzi", then offered to relax only budget or ETA. That would not help the user.
+
+## Limits
+- Data is in memory: profiles, tokens, carts and orders reset on restart.
+- No password login or profile page. The page creates a profile through the eval-token endpoint.
+- REST covers token, search, menu, order status and chat. Cart and ordering are through MCP.
+- Text arrives per model step; order status is polled every 5 seconds.
+- Hinglish support is prompt rules plus a strict Hinglish "yes" check. Quality with the real model is not measured in the results above.
