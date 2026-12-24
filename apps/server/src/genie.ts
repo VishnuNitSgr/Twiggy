@@ -18,7 +18,7 @@ export const groq: LLM = async (messages, tools) => {
   for (let tries = 0; ; tries++) {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-      body: JSON.stringify({ model: process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b', messages, tools, temperature: 0.2 }) });
+      body: JSON.stringify({ model: process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b', messages, tools, temperature: 0.2, ...((process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b').includes('gpt-oss') ? { reasoning_effort: 'low' } : {}) }) });
     if (r.status === 429 && tries < 3) { await new Promise(s => setTimeout(s, Math.min(Number(r.headers.get('retry-after')) || 5, 20) * 1000)); continue; }
     const raw = await r.text();
     if (r.status === 400 && /tool_use_failed|validation failed/.test(raw) && tries < 2) continue;

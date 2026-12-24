@@ -25,10 +25,10 @@ const typing=on=>{$('typing')?.remove();if(on){add($('log'),'div','Genie is typi
 // Voice only fills the box. The user still presses Send, so a misheard word cannot order anything.
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('mic').hidden=true;
-else{const rec=new SR();rec.lang='en-IN';let on=false;
+else{const rec=new SR();rec.lang='en-IN';rec.interimResults=true;let on=false;
  rec.onstart=()=>{on=true;$('mic').textContent='⏹'};
  rec.onend=()=>{on=false;$('mic').textContent='🎤';$('msg').focus()};
- rec.onresult=e=>{$('msg').value=e.results[0][0].transcript};
+ rec.onresult=e=>{$('msg').value=[...e.results].map(r=>r[0].transcript).join('')};
  rec.onerror=e=>say('Mic did not work ('+e.error+'). You can type instead.','bot err');
  $('mic').onclick=()=>on?rec.stop():rec.start()}
 async function turn(text,approve){
@@ -47,13 +47,13 @@ function handle(ev,d){
  if(ev==='error')say(d.message,'bot err');
  if(ev==='cart'){const c=$('cart');c.replaceChildren();
   d.items.forEach(i=>add(c,'div',i.qty+' x '+i.name+' - ₹'+i.price*i.qty));
-  add(c,'div','Total ₹'+d.total+' | ETA '+d.eta_min+' min','');
+  add(c,'div',d.items.length?'Total ₹'+d.total+' | ETA '+d.eta_min+' min':'Empty','');
   add(c,'small','Diet '+d.constraints.diet+' | no '+(d.constraints.allergens.join(', ')||'allergens listed')+' | budget '+(d.constraints.budget??'none'))}
  if(ev==='preview'){previewId=d.confirmation_id;const p=$('prev');p.replaceChildren();add(p,'h3','Preview');
   d.items.forEach(i=>add(p,'div',i.qty+' x '+i.name));add(p,'div','Total ₹'+d.total+' | ETA '+d.eta_min+' min');add(p,'div','To: '+d.address);
   const b=add(p,'button','Confirm order');b.onclick=()=>{b.disabled=true;turn('Yes, place the order.',previewId)}}
  if(ev==='order'){$('prev').replaceChildren();poll()}
- if(ev==='trace'){const t=$('trace'),x=document.createElement('details');
+ if(ev==='trace'){const w=$('typing');if(w)w.textContent=({search_restaurants:'Found restaurants',get_menu:'Read the menu',add_to_cart:'Updated the cart',preview_order:'Prepared the preview',place_order:'Placing the order'}[d.tool]||'Working')+', writing a reply…';const t=$('trace'),x=document.createElement('details');
   add(x,'summary',d.tool+' ('+d.ms+' ms)'+(d.error?' - blocked':''),d.error?'err':'');add(x,'pre',JSON.stringify(d.args)+'\n'+d.summary);t.prepend(x)}}
 async function poll(){clearInterval(orderTimer);const f=async()=>{const r=await fetch('/api/order',{headers:{authorization:'Bearer '+token}});
  const j=await r.json();if(!j.order)return;$('ord').textContent=j.order.status+' - ETA '+new Date(j.order.eta_at).toLocaleTimeString();

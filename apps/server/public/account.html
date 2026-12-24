@@ -1,32 +1,58 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Twiggy account</title>
-<link rel="stylesheet" href="/style.css"></head><body class="account"><div class="box">
-<h2>Twiggy account</h2><p><a href="/">Back to Genie</a></p>
-<div id="auth"><input id="email" type="email" placeholder="email"><input id="pw" type="password" placeholder="password (8+ characters)">
-<button id="login">Log in</button><p>New here? Fill in your profile below, then sign up.</p></div>
-<select id="diet"><option>veg</option><option>nonveg</option><option>eggetarian</option><option>jain</option></select>
-<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
-<input id="alg" placeholder="Allergies (optional)"><input id="bud" type="number" placeholder="budget ₹ (optional)">
-<button id="signup">Sign up</button>
-<div id="mine" hidden><button id="save">Save profile</button><button id="chat">Chat with Genie</button>
-<button id="mcp">Create MCP token</button><button id="revoke">Revoke all tokens</button><button id="logout">Log out</button></div>
-<p id="note"></p>
-</div>
+<link rel="stylesheet" href="/style.css">
+<style>
+.wrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{background:#14452f;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.hero h1{font:700 clamp(36px,5vw,64px)/1.05 'Bricolage Grotesque',system-ui,sans-serif;margin:0}
+.hero p{font-size:18px;max-width:34ch;margin:0;opacity:.85}
+.ask{align-self:flex-start;background:#f2b01e;color:#16261c;padding:12px 18px;border-radius:18px 18px 18px 4px;font-weight:600}
+.panel{display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.box{width:100%;max-width:420px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:16px 0}
+.tabs button{background:none;border:0;color:var(--soft)}.tabs button[aria-pressed=true]{background:var(--leaf);color:#fff}
+.box form{display:grid;gap:12px}.box label{display:grid;gap:4px;font-weight:600;min-width:0}.box input,.box select,.box button{width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stack{display:grid;gap:10px}
+.quiet{background:none;color:var(--fg);border-color:var(--line)}
+#note{min-height:1.5em;overflow-wrap:anywhere}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}.hero{padding:28px 20px}.hero .ask{display:none}}
+</style></head><body><div class="wrap">
+<div class="hero"><h1>Tell Genie what you’re craving.</h1><p>Your diet, allergies and budget are saved, and checked on every order.</p>
+<div class="ask">kuch teekha chahiye, 300 ke andar</div></div>
+<div class="panel"><div class="box">
+<a href="/">Back to Genie</a>
+<div class="tabs" id="tabs"><button type="button" id="tabIn" aria-pressed="true">Sign in</button><button type="button" id="tabUp" aria-pressed="false">Sign up</button></div>
+<h2 id="title">Welcome back</h2>
+<form id="form">
+<div id="creds" class="stack"><label>Email<input id="email" type="email" autocomplete="email" required></label>
+<label>Password<input id="pw" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters" required></label></div>
+<div id="prof" class="stack" hidden>
+<div class="two"><label>Diet<select id="diet"><option>veg</option><option>nonveg</option><option>eggetarian</option><option>jain</option></select></label>
+<label>City<select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label></div>
+<label>Allergies<input id="alg" placeholder="e.g. peanut, dairy (optional)"></label>
+<label>Budget in ₹<input id="bud" type="number" min="1" placeholder="Optional"></label></div>
+<button id="go">Sign in</button></form>
+<div id="mine" class="stack" hidden><button id="chat">Chat with Genie</button><button id="save" class="quiet">Save profile</button>
+<button id="mcp" class="quiet">Create MCP token</button><button id="revoke" class="quiet">Revoke all tokens</button><button id="logout" class="quiet">Log out</button></div>
+<p id="note" role="status"></p>
+</div></div></div>
 <script>
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);let mode='in';
 const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},body:body&&JSON.stringify(body)});
  const j=await r.json();if(!r.ok)throw new Error(j.message);return j};
 const profile=()=>({diet:$('diet').value,city:$('city').value,allergens:$('alg').value.split(',').map(s=>s.trim()).filter(Boolean),budget:$('bud').value?Number($('bud').value):null});
-const creds=()=>({email:$('email').value,password:$('pw').value});
+const run=async fn=>{$('note').textContent='';try{await fn()}catch(e){$('note').textContent=e.message}};
+function show(m){mode=m;const up=m==='up';$('prof').hidden=!up;$('tabIn').setAttribute('aria-pressed',!up);$('tabUp').setAttribute('aria-pressed',up);
+ $('title').textContent=up?'Create your account':'Welcome back';$('go').textContent=up?'Sign up':'Sign in';$('pw').autocomplete=up?'new-password':'current-password';$('note').textContent=''}
 async function load(){const p=await api('GET','/api/profile');$('diet').value=p.diet;$('city').value=p.city;$('alg').value=p.allergens.join(',');$('bud').value=p.budget??'';
- $('auth').hidden=$('signup').hidden=true;$('mine').hidden=false}
-const on=(id,fn)=>$(id).onclick=async()=>{$('note').textContent='';try{await fn()}catch(e){$('note').textContent=e.message}};
-on('signup',async()=>{await api('POST','/api/auth/signup',{...creds(),...profile()});await load()});
-on('login',async()=>{await api('POST','/api/auth/login',creds());await load()});
-on('save',async()=>{await api('PUT','/api/profile',profile());$('note').textContent='Saved. Your cart was cleared.'});
-on('mcp',async()=>{const {token}=await api('POST','/api/profile/token');$('note').textContent='Copy now, it is shown once: '+token});
-on('revoke',async()=>{await api('DELETE','/api/profile/token');sessionStorage.removeItem('twiggy_token');$('note').textContent='All tokens revoked.'});
-on('chat',async()=>{const {token}=await api('POST','/api/profile/token');sessionStorage.setItem('twiggy_token',token);location.href='/'});
-on('logout',async()=>{await api('POST','/api/auth/logout');sessionStorage.removeItem('twiggy_token');location.reload()});
+ $('tabs').hidden=$('creds').hidden=$('go').hidden=true;$('prof').hidden=$('mine').hidden=false;$('title').textContent='Your profile'}
+$('tabIn').onclick=()=>show('in');$('tabUp').onclick=()=>show('up');
+$('form').onsubmit=e=>{e.preventDefault();if($('go').hidden)return;run(async()=>{const c={email:$('email').value,password:$('pw').value};
+ await api('POST',mode==='up'?'/api/auth/signup':'/api/auth/login',mode==='up'?{...c,...profile()}:c);await load()})};
+$('save').onclick=()=>run(async()=>{await api('PUT','/api/profile',profile());$('note').textContent='Profile saved. Your cart was cleared.'});
+$('mcp').onclick=()=>run(async()=>{const {token}=await api('POST','/api/profile/token');$('note').textContent='Copy now, it is shown once: '+token});
+$('revoke').onclick=()=>run(async()=>{await api('DELETE','/api/profile/token');sessionStorage.removeItem('twiggy_token');$('note').textContent='All tokens revoked.'});
+$('chat').onclick=()=>run(async()=>{const {token}=await api('POST','/api/profile/token');sessionStorage.setItem('twiggy_token',token);location.href='/'});
+$('logout').onclick=()=>run(async()=>{await api('POST','/api/auth/logout');sessionStorage.removeItem('twiggy_token');location.reload()});
 load().catch(()=>{});
 </script></body></html>
