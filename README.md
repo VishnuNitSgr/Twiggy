@@ -91,3 +91,6 @@ Still open: in eval intent 2 the check passed, but the reply blamed the spice 1 
 
 ## Eval failure and fix
 Intent 5 failed on the first run: Genie blamed the budget, but Pune has no paneer biryani. Change: the server now tells the model when a dish is not available in the city. One rerun passed: the scripted user raised the budget to 5000, the server asked about the amount above 2000, and the order placed was Paneer Butter Masala (3430), a substitute for the biryani. The totals above keep the original result.
+
+## Known issue
+In one eval reply, the model offered to relax an allergen restriction. The server still blocks dishes with that allergen.
