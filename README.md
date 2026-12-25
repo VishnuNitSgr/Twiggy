@@ -29,7 +29,7 @@ Use Streamable HTTP, the `/mcp` URL and the header `Authorization: Bearer <token
 
 Tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order.
 
-Client notes: an order was placed on the live URL with a script over plain HTTP. The newer MCP Inspector web UI had no header field we could find and tried OAuth, which this server does not support. Cursor and Claude Desktop have not been tested.
+Client notes: tools were listed and an order was placed on the live URL with MCP Inspector 2.20.0 in CLI mode, using a bearer header. Its web UI had no header field we could find. Cursor and Claude Desktop have not been tested.
 
 ## Evals
 
