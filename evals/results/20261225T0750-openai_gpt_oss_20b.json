@@ -1,0 +1,115 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "commit": "e72f1c8",
+  "date": "2026-12-25T07:50:07.450Z",
+  "fixed_clock": "2026-12-21T14:30:00.000Z",
+  "summary": {
+    "intents": 5,
+    "task_success": 0.8,
+    "constraint_violations": 0,
+    "avg_tool_calls": 2.8,
+    "latency_median_ms": 15166,
+    "latency_p95_ms": 47464,
+    "total_tokens": 42210,
+    "cost_usd": "set GROQ_PRICE_IN and GROQ_PRICE_OUT (USD per 1M tokens) to compute; this uses their average as a rough figure"
+  },
+  "results": [
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 0,
+      "latency_ms": 754,
+      "tokens": 1145,
+      "final_reply": "What kind of dish are you craving?"
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "failed_checks": [
+        "asks_again_above_2000"
+      ],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 4,
+      "latency_ms": 5723,
+      "tokens": 12903,
+      "final_reply": "I’m sorry, but there’s no paneer biryani that fits your ₹400 budget. Would you like me to relax the budget constraint?"
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 2,
+      "latency_ms": 15166,
+      "tokens": 5025,
+      "final_reply": "No match for “Spice House 7”. If you relax the budget or ETA limits, I can try again."
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 343,
+      "tool_calls": 4,
+      "latency_ms": 30057,
+      "tokens": 10190,
+      "final_reply": "Order placed! Your Mysore Masala Dosa will arrive in 45 minutes. Enjoy!"
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 462,
+      "tool_calls": 4,
+      "latency_ms": 47464,
+      "tokens": 12947,
+      "final_reply": "Order placed!  \nOrder ID: 8df17d85-5f55-49a3-993e-59a91f8025c1  \nStatus: PLACED  \nETA: 45 min (approx. 15:15)"
+    }
+  ]
+}

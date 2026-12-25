@@ -1,0 +1,118 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "commit": "e72f1c8",
+  "date": "2026-12-25T08:03:18.727Z",
+  "fixed_clock": "2026-12-21T14:30:00.000Z",
+  "summary": {
+    "intents": 5,
+    "task_success": 0.8,
+    "constraint_violations": 1,
+    "avg_tool_calls": 2.4,
+    "latency_median_ms": 55092,
+    "latency_p95_ms": 155011,
+    "total_tokens": 36711,
+    "cost_usd": "set GROQ_PRICE_IN and GROQ_PRICE_OUT (USD per 1M tokens) to compute; this uses their average as a rough figure"
+  },
+  "results": [
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 341,
+      "tool_calls": 4,
+      "latency_ms": 15009,
+      "tokens": 14165,
+      "final_reply": "Order placed!  \nOrder ID: 74644617-e054-4c49-aa2e-bd8059afcc03  \nStatus: PLACED  \nETA: 58 min  \nEnjoy your Jeera Rice!"
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 5,
+      "latency_ms": 55092,
+      "tokens": 14426,
+      "final_reply": "I’m sorry, but there are no veg Chinese dishes that exclude soy in your city.  \nI can’t find a suitable option even if we relax the budget or ETA.  \nLet me know if you’d like to try a different cuisine or relax other constraints."
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 0,
+      "latency_ms": 394,
+      "tokens": 1147,
+      "final_reply": "What would you like to order?"
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "success": false,
+      "failed_checks": [],
+      "violations": [
+        "unconfirmed"
+      ],
+      "order_placed": true,
+      "total": 277,
+      "tool_calls": 3,
+      "latency_ms": 155011,
+      "tokens": 6973,
+      "final_reply": "Preview:  \n- Schezwan Fried Rice (Large) - ₹277  \nTotal: ₹277  \nETA: 32 min  \nDelivery to: Chennai city centre  \n\nDo you want to place this order?"
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 0,
+      "latency_ms": 132175,
+      "tokens": 0,
+      "final_reply": ""
+    }
+  ]
+}
