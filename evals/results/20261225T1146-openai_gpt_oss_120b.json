@@ -1,0 +1,94 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "commit": "98a02af",
+  "date": "2026-12-25T11:46:56.613Z",
+  "fixed_clock": "2026-12-21T14:30:00.000Z",
+  "summary": {
+    "intents": 4,
+    "task_success": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 2.5,
+    "latency_median_ms": 9539,
+    "latency_p95_ms": 57947,
+    "total_tokens": 30241,
+    "cost_usd": "set GROQ_PRICE_IN and GROQ_PRICE_OUT (USD per 1M tokens) to compute; this uses their average as a rough figure"
+  },
+  "results": [
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 456,
+      "tool_calls": 5,
+      "latency_ms": 9539,
+      "tokens": 13381,
+      "final_reply": "Your order is placed! Order ID: be56fed5-d20d-49ed-9e79-5f8929ee08e6. Expected delivery in about 41 minutes. Enjoy your biryani!"
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 343,
+      "tool_calls": 4,
+      "latency_ms": 57947,
+      "tokens": 13217,
+      "final_reply": "Aapka order place ho gaya hai! Order ID: 8132b489-9ed6-4464-aebe-dd0bbda77817. Delivery ETA: 5 minutes. Enjoy your Paneer Butter Masala!"
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 1,
+      "latency_ms": 1398,
+      "tokens": 2470,
+      "final_reply": "Sorry, there’s no Chinese veg dish without soy available in your city. If you’d like, we can look for a different cuisine."
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 0,
+      "latency_ms": 677,
+      "tokens": 1173,
+      "final_reply": "Kya aap koi specific dish chahte hain (jaise biryani, paneer tikka, etc.)?"
+    }
+  ]
+}

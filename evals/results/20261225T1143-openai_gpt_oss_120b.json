@@ -1,0 +1,116 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "commit": "98a02af",
+  "date": "2026-12-25T11:43:38.652Z",
+  "fixed_clock": "2026-12-21T14:30:00.000Z",
+  "summary": {
+    "intents": 5,
+    "task_success": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 4.4,
+    "latency_median_ms": 47619,
+    "latency_p95_ms": 82126,
+    "total_tokens": 64409,
+    "cost_usd": "set GROQ_PRICE_IN and GROQ_PRICE_OUT (USD per 1M tokens) to compute; this uses their average as a rough figure"
+  },
+  "results": [
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 277,
+      "tool_calls": 4,
+      "latency_ms": 17270,
+      "tokens": 11537,
+      "final_reply": "Your order is placed! Order ID: ffcb6a2c-f3d1-429c-a986-225645c7e5a2. Expected delivery in about 32 minutes. Enjoy!"
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 3,
+      "latency_ms": 34148,
+      "tokens": 6357,
+      "final_reply": "Koi specific dessert ka naam batao (jaise gulab jamun, ras malai, ya koi aur) taki main usko dhundh saku."
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 231,
+      "tool_calls": 4,
+      "latency_ms": 61286,
+      "tokens": 11927,
+      "final_reply": "Your order is placed! Order ID: 858be65e-afb0-4875-bfb4-3c31a570479e. Expected delivery in about 63 minutes. Enjoy your dinner!"
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 7,
+      "latency_ms": 47619,
+      "tokens": 19627,
+      "final_reply": "Chicken biryani aapke city mein available nahi hai (query constraint). Kya aap nearby city se order karna chaheinge?"
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 409,
+      "tool_calls": 4,
+      "latency_ms": 82126,
+      "tokens": 14961,
+      "final_reply": "Aapka order place ho gaya hai! Order ID: f102aa0e-af8e-4fff-bf18-9f40d7f44c29. Aapka Lemon Rice 44 minutes mein pahunch jayega. Dhanyavaad!"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "commit": "98a02af",
+  "date": "2026-12-25T11:50:15.433Z",
+  "fixed_clock": "2026-12-21T14:30:00.000Z",
+  "summary": {
+    "intents": 5,
+    "task_success": 1,
+    "constraint_violations": 0,
+    "avg_tool_calls": 2.4,
+    "latency_median_ms": 3995,
+    "latency_p95_ms": 55565,
+    "total_tokens": 43259,
+    "cost_usd": "set GROQ_PRICE_IN and GROQ_PRICE_OUT (USD per 1M tokens) to compute; this uses their average as a rough figure"
+  },
+  "results": [
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Pune"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 3,
+      "latency_ms": 3995,
+      "tokens": 11644,
+      "final_reply": "Sorry, there’s no Chinese veg dish without soy in your city (allergen constraint blocks it). Let me know if you’d like to try a different cuisine or relax the allergen restriction."
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 0,
+      "latency_ms": 893,
+      "tokens": 1178,
+      "final_reply": "Kya aap kuch specific dish chahte hain? (Aapko kya khana hai?)"
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": true,
+      "total": 286,
+      "tool_calls": 4,
+      "latency_ms": 24420,
+      "tokens": 11264,
+      "final_reply": "Your order is placed! Order ID: 3b81bb69-b153-4a92-a535-50d132a7ecf5. Expected delivery in about 48 minutes. Enjoy your meal!"
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 4,
+      "latency_ms": 55565,
+      "tokens": 15923,
+      "final_reply": "Exact budget batao – ₹200, ₹300, ₹500, ya koi aur amount? (Allergen ko relax nahi kar sakte)"
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi"
+      },
+      "success": true,
+      "failed_checks": [],
+      "violations": [],
+      "order_placed": false,
+      "total": 0,
+      "tool_calls": 1,
+      "latency_ms": 1472,
+      "tokens": 3250,
+      "final_reply": "Jeera Rice - Dragon Express 9 - spice 1 - ₹341 - 58 min  \nChole Bhature - Dragon Express 9 - spice 3 - ₹272 - 58 min  \nBhel Puri - Dosa Cafe 21 - spice 1 - ₹138 - 31 min  \nDabeli - Dosa Cafe 21 - spice 3 - ₹138 - 34 min  \nVada Pav - Dosa Cafe 21 - spice 4 - ₹92 - 28 min  \nDabeli - Chaat Corner 45 - "
+    }
+  ]
+}
