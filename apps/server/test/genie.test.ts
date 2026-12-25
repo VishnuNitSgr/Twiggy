@@ -123,3 +123,23 @@ test('a budget typed in chat is enforced even when the model omits it', async ()
     assert.match(out, /BUDGET_EXCEEDED/);
   } finally { server.close(); }
 });
+
+test('a dish missing from the city is not blamed on the budget', async () => {
+  let seen = '';
+  let step = 0;
+  const llm = async (m: any[]) => {
+    if (step++ === 0) return { message: call('search_restaurants', { query: 'paneer biryanis', max_price: 400 }) };
+    seen = m.at(-1).content;
+    return { message: say('Not available.') };
+  };
+  const server = createApp(() => new Date('2026-12-21T13:00:00+05:30'), { llm }).listen(0);
+  const base = `http://localhost:${(server.address() as any).port}`;
+  try {
+    const { token } = await (await fetch(`${base}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ diet: 'veg', allergens: [], city: 'Pune', budget: 400 }) })).json() as any;
+    await (await fetch(`${base}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ messages: [{ role: 'user', content: '10 paneer biryanis' }] }) })).text();
+    assert.match(seen, /dish_not_available/);
+    assert.doesNotMatch(seen, /blocked_by/);
+  } finally { server.close(); }
+});

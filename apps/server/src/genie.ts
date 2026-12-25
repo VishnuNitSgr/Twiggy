@@ -113,6 +113,17 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
             const again = (await client.callTool({ name, arguments: rest })) as any;
             out.blocked_by.push({ constraint: k, matches_if_removed: JSON.parse(again.content[0].text).restaurants?.length ?? 0 });
           }
+          // A dish that is not in the city must not be blamed on price, budget or time.
+          if (args.query) {
+            const find = async (query: string) => JSON.parse(((await client.callTool({ name, arguments: { query, limit: 3 } })) as any).content[0].text).restaurants ?? [];
+            const dish = String(args.query).trim().replace(/s$/i, '');
+            if (!(await find(dish)).length) {
+              delete out.blocked_by;
+              out.dish_not_available = dish;
+              out.similar = (await find(dish.split(/\s+/).pop()!)).flatMap((r: any) => r.dishes.map((d: any) => d.name)).slice(0, 3);
+              out.note = 'No dish of this name is available in this city for this diet and these allergies. Price, budget and time are NOT the reason, so do not offer to change them. Say it is unavailable and offer a similar dish.';
+            }
+          }
           text = JSON.stringify(out);
         }
         if (!isError && name === 'search_restaurants')
