@@ -27,6 +27,9 @@ export function statedBudget(texts: string[]): number | undefined {
   return found;
 }
 
+// Only a successful place_order means an order exists. The model's words are not proof.
+const CLAIMS_PLACED = /order (?:has been |is |was )?(?:successfully )?placed|order place(?:d)? ho ?(?:ga|chuk)|order (?:ho gaya|lag gaya)|order id/i;
+
 export const groq: LLM = async (messages, tools) => {
   for (let tries = 0; ; tries++) {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST',
@@ -81,9 +84,21 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
     const live = `\nUser profile: diet ${p.diet}, allergens ${p.allergens.join(',') || 'none'}, default budget ${p.budget ?? 'none'}.\nLive cart: ${JSON.stringify(await cart())}${st.options ? `\nOptions you showed the user last (resolve 'the first one', names and numbers against these): ${st.options}` : ''}${st.previewId ? `\nPending preview id: ${st.previewId}` : ''}`;
     const messages: Msg[] = [{ role: 'system', content: RULES + live + (history.some(m => m.role === 'user' && HINGLISH.test(m.content ?? '')) ? SPEAK : '') + (st.approved ? '\nThe user just approved the pending preview: call place_order now with that id. Do not preview again.' : '') }, ...history];
 
+    let placed = false, checked = false, nudged = false;
     for (let i = 0; i < 6; i++) {
       const { message, usage } = await llm(messages, tools);
       if (usage) send('usage', usage);
+      if (!message.tool_calls?.length && !placed) {
+        if (st.approved && st.previewId && !nudged) {
+          nudged = true;
+          messages.push({ role: 'system', content: `Nothing has been placed yet. Call place_order now with confirmation_id ${st.previewId}.` });
+          continue;
+        }
+        if (!checked && CLAIMS_PLACED.test(message.content ?? ''))
+          message.content = history.some(m => m.role === 'user' && HINGLISH.test(m.content ?? ''))
+            ? 'Maine abhi koi order place nahi kiya hai. Order panel check karo. Preview dikh raha ho to Confirm order button dabao.'
+            : 'I have not placed any order just now. Check the Order panel. If a preview is showing, press Confirm order.';
+      }
       messages.push({ role: 'assistant', content: message.content ?? null, ...(message.tool_calls?.length ? { tool_calls: message.tool_calls } : {}) });
       if (message.content) send('text', message.content.replace(/\*\*|__|`/g, ''));
       if (!message.tool_calls?.length) break;
@@ -134,6 +149,8 @@ export async function runTurn(s: Store, p: any, now: () => Date, llm: LLM, st: S
         if (!isError && name === 'preview_order') { st.previewId = out.confirmation_id; st.approved = false; st.askedHigh = false; send('preview', out); }
         if (isError && out.code === 'HIGH_VALUE_ACK_REQUIRED') st.askedHigh = true;
         if (isError && ['CONFIRMATION_EXPIRED', 'CONFIRMATION_INVALID', 'CART_CHANGED'].includes(out.code)) { st.previewId = undefined; st.approved = false; }
+        if (!isError && (name === 'track_order' || name === 'cancel_order')) checked = true;
+        if (!isError && name === 'place_order') placed = true;
         if (!isError && name === 'place_order') { st.previewId = undefined; st.approved = false; send('order', out); }
         send('trace', { tool: name, args, summary: text.slice(0, 200), ms: Date.now() - t0, error: isError });
         messages.push({ role: 'tool', tool_call_id: call.id, content: text.slice(0, 1800) });

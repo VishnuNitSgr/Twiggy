@@ -143,3 +143,25 @@ test('a dish missing from the city is not blamed on the budget', async () => {
     assert.doesNotMatch(seen, /blocked_by/);
   } finally { server.close(); }
 });
+
+test('a model cannot claim an order it never placed', async () => {
+  const script: ((m: any[]) => any)[] = [];
+  const llm = async (m: any[]) => ({ message: script.shift()!(m) });
+  const server = createApp(() => new Date('2026-12-21T13:00:00+05:30'), { llm }).listen(0);
+  const base = `http://localhost:${(server.address() as any).port}`;
+  try {
+    const { token } = await (await fetch(`${base}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ diet: 'nonveg', allergens: [], city: 'Bengaluru' }) })).json() as any;
+    const chat = async (content: string) => (await fetch(`${base}/api/chat`, { method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ messages: [{ role: 'user', content }] }) })).text();
+    script.push(() => call('add_to_cart', { dish_id: 'D0001', qty: 1 }), () => call('preview_order', {}), () => say('Preview.'));
+    await chat('ek dosa');
+    const fake = () => say('Order place ho gaya! Order ID: 421001.');
+    script.push(fake, fake);
+    const reply = await chat('haan');
+    assert.doesNotMatch(reply, /421001|event: order/);
+    assert.match(reply, /place nahi kiya/);
+    script.push(fake, m => call('place_order', { confirmation_id: /Pending preview id: (\S+)/.exec(m[0].content)![1] }), () => say('Ho gaya.'));
+    assert.match(await chat('haan'), /event: order/);
+  } finally { server.close(); }
+});
