@@ -82,3 +82,9 @@ Still open: in eval intent 2 the check passed, but the reply blamed the spice 1 
 - REST (Bearer token): `GET /api/restaurants`, `GET /api/restaurants/:id/menu`, `GET|DELETE /api/cart`, `PUT /api/cart/items`, `POST /api/orders/preview`, `POST /api/orders`, `GET /api/orders/:id`, `POST /api/orders/:id/cancel`.
 - Text arrives per model step; order status is polled every 5 seconds.
 - Hinglish support is prompt rules plus a strict Hinglish "yes" check. Quality with the real model is not measured in the results above.
+
+## MCP Inspector proof (live server)
+
+![8 tools listed](docs/tools.png)
+![Order placed](docs/placed.png)
+![Reused confirmation refused](docs/refused.png)
