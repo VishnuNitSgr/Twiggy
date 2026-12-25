@@ -31,4 +31,4 @@ One soft spot: `acknowledge_high_value` and `budget` are tool arguments. Genie r
 - Open model on Groq: free to use, but rate limited and less reliable with multi-step tools.
 
 ## Next
-Postgres, password login and profile page, cart REST endpoints, more attack tests, token streaming.
+Postgres, pushed order tracking, token streaming.

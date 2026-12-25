@@ -1,6 +1,9 @@
 import express from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { buildMcp } from './mcp.ts';
+import { buildMcp, cartView } from './mcp.ts';
+import { z } from 'zod';
+import { addToCart, placeOrder, previewOrder } from '../../../packages/domain/src/ordering.ts';
+import { cancel } from '../../../packages/domain/src/lifecycle.ts';
 import { fileURLToPath } from 'node:url';
 import { authRoutes } from './auth.ts';
 import { groq, newState, runTurn } from './genie.ts';
@@ -77,6 +80,44 @@ export function createApp(now: () => Date = () => new Date(), opts: { llm?: LLM 
 
   app.get('/api/restaurants/:id/menu', (req, res) => {
     res.json(menu(store, res.locals.profile, req.params.id, list(req.query.exclude_allergens)));
+  });
+
+  const body = <T extends z.ZodRawShape>(shape: T, value: unknown) => {
+    const r = z.strictObject(shape).safeParse(value ?? {});
+    if (!r.success) throw bad('Invalid request body');
+    return r.data as any;
+  };
+  const speed = () => Number(process.env.SIM_SPEED) || 1;
+
+  app.get('/api/cart', (_req, res) => void res.json(cartView(store, res.locals.profile)));
+
+  app.put('/api/cart/items', (req, res) => {
+    const a = body({ dish_id: z.string(), qty: z.number().int().min(0).max(20), exclude_allergens: z.array(z.string()).max(10).optional(),
+      diet: z.enum(['nonveg', 'eggetarian', 'veg', 'jain']).optional(), budget: z.number().positive().optional(), replace_cart: z.boolean().optional() }, req.body);
+    addToCart(store, res.locals.profile.userId, { dishId: a.dish_id, qty: a.qty, excludeAllergens: a.exclude_allergens, diet: a.diet, budget: a.budget, replaceCart: a.replace_cart }, now());
+    res.json(cartView(store, res.locals.profile));
+  });
+
+  app.delete('/api/cart', (_req, res) => { store.carts.delete(res.locals.profile.userId); res.json(cartView(store, res.locals.profile)); });
+
+  app.post('/api/orders/preview', (req, res) => {
+    const a = body({ acknowledge_high_value: z.boolean().optional() }, req.body);
+    const v = previewOrder(store, res.locals.profile.userId, a.acknowledge_high_value, now());
+    res.json({ confirmation_id: v.confirmationId, expires_at: v.expiresAt, items: v.items, total: v.total, eta_min: v.etaMin,
+      address: res.locals.profile.address ?? `${res.locals.profile.city} city centre` });
+  });
+
+  app.post('/api/orders', (req, res) => {
+    const a = body({ confirmation_id: z.string() }, req.body);
+    const o = placeOrder(store, res.locals.profile.userId, a.confirmation_id, now());
+    res.json({ order_id: o.id, status: o.status, eta_at: o.etaAt });
+  });
+
+  app.get('/api/orders/:id', (req, res) => void res.json(track(store, res.locals.profile.userId, req.params.id, now(), speed())));
+
+  app.post('/api/orders/:id/cancel', (req, res) => {
+    const o = cancel(store, res.locals.profile.userId, req.params.id, now(), speed());
+    res.json({ order_id: o.id, status: o.status });
   });
 
   app.get('/api/order', (_req, res) => {
